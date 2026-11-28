@@ -1,0 +1,28 @@
+name: Build ISO
+
+on:
+  workflow_dispatch:   # adds a "Run workflow" button in the Actions tab
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android
+          df -h /
+
+      - name: Build ISO inside a privileged Debian container
+        run: |
+          chmod +x build-myos.sh
+          docker run --rm --privileged -v "$PWD":/work -w /work debian:trixie \
+            bash -c "apt-get update && apt-get install -y sudo && HOME=/root ./build-myos.sh && cp /root/MyOS-build/*.iso /work/"
+
+      - name: Upload ISO
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyOS-iso
+          path: "*.iso"
+          retention-days: 7
